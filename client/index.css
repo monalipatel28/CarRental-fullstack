@@ -1,0 +1,33 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@100..900&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+*{
+  font-family: "Outfit", sans-serif;
+}
+
+@layer base {
+  :root {
+    --color-primary: #2563EB;
+    --color-primary-dull: #1F58D8;
+    --color-light: #F1F5F9;
+    --color-borderColor: #e2e8f0;
+    --background: white;
+    --foreground: #020817;
+  }
+ 
+  .dark {
+    --color-primary: #3b82f6;
+    --color-primary-dull: #2563eb;
+    --color-light: #1e293b;
+    --color-borderColor: #334155;
+    --background: #0f172a;
+    --foreground: #f8fafc;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+}
