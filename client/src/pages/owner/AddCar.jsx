@@ -3,6 +3,7 @@ import Title from '../../components/owner/Title'
 import { assets } from '../../assets/assets'
 import { useAppContext } from '../../context/AppContext'
 import toast from 'react-hot-toast'
+import CitySelector from '../../components/CitySelector'
 
 const AddCar = () => {
 
@@ -12,14 +13,14 @@ const AddCar = () => {
   const [car, setCar] = useState({
     brand: '',
     model: '',
-    year: 0,
+    year: new Date().getFullYear(),
     pricePerDay: 0,
+    pricePerKm: 0,
     category: '',
     transmission: '',
     fuel_type: '',
     seating_capacity: 0,
     location: '',
-    cityId: '',
     description: '',
   })
 
@@ -28,13 +29,19 @@ const AddCar = () => {
   const fetchCities = async ()=>{
     try {
       const {data} = await axios.get('/api/owner/cities')
-      if(data.success){
+      if (data.success && Array.isArray(data.cities) && data.cities.length > 0) {
         setCities(data.cities)
+        return
       }
     } catch (error) {}
+    try {
+      const {data} = await axios.get('/api/user/cities')
+      if (data.success) setCities(data.cities)
+    } catch (_) {}
   }
 
-  useEffect(()=>{ isOwner && fetchCities() },[isOwner])
+  // Fetch cities on mount (public endpoint), do not depend on isOwner
+  useEffect(()=>{ fetchCities() },[])
 
   const [isLoading, setIsLoading] = useState(false)
   const onSubmitHandler = async (e)=>{
@@ -53,18 +60,17 @@ const AddCar = () => {
         toast.success(data.message)
         setImage(null)
         setCar({
-          brand: '',
-          model: '',
-          year: 0,
-          pricePerDay: 0,
-          category: '',
-          transmission: '',
-          fuel_type: '',
-          seating_capacity: 0,
-          location: '',
-          cityId: '',
-          description: '',
-        })
+        brand: '',
+        model: '',
+        year: 0,
+        pricePerDay: 0,
+        category: '',
+        transmission: '',
+        fuel_type: '',
+        seating_capacity: 0,
+        location: '',
+        description: '',
+      })
       }else{
         toast.error(data.message)
       }
@@ -111,12 +117,16 @@ const AddCar = () => {
             <input type="number" placeholder="2025" required className='px-3 py-2 mt-1 border border-borderColor rounded-md outline-none' value={car.year} onChange={e=> setCar({...car, year: e.target.value})}/>
           </div>
           <div className='flex flex-col w-full'>
-            <label>Daily Price ({currency})</label>
-            <input type="number" placeholder="100" required className='px-3 py-2 mt-1 border border-borderColor rounded-md outline-none' value={car.pricePerDay} onChange={e=> setCar({...car, pricePerDay: e.target.value})}/>
+            <label>Daily Price (₹)</label>
+            <input type="number" placeholder="1000" required className='px-3 py-2 mt-1 border border-borderColor rounded-md outline-none' value={car.pricePerDay} onChange={e=> setCar({...car, pricePerDay: e.target.value})}/>
+          </div>
+          <div className='flex flex-col w-full'>
+            <label>Price Per Km (₹)</label>
+            <input type="number" placeholder="15" required className='px-3 py-2 mt-1 border border-borderColor rounded-md outline-none' value={car.pricePerKm} onChange={e=> setCar({...car, pricePerKm: e.target.value})}/>
           </div>
           <div className='flex flex-col w-full'>
             <label>Category</label>
-            <select onChange={e=> setCar({...car, category: e.target.value})} value={car.category} className='px-3 py-2 mt-1 border border-borderColor rounded-md outline-none'>
+            <select onChange={e=> setCar({...car, category: e.target.value})} value={car.category} required className='px-3 py-2 mt-1 border border-borderColor rounded-md outline-none'>
               <option value="">Select a category</option>
               <option value="Sedan">Sedan</option>
               <option value="SUV">SUV</option>
@@ -129,7 +139,7 @@ const AddCar = () => {
         <div className='grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6'>
           <div className='flex flex-col w-full'>
             <label>Transmission</label>
-            <select onChange={e=> setCar({...car, transmission: e.target.value})} value={car.transmission} className='px-3 py-2 mt-1 border border-borderColor rounded-md outline-none'>
+            <select onChange={e=> setCar({...car, transmission: e.target.value})} value={car.transmission} required className='px-3 py-2 mt-1 border border-borderColor rounded-md outline-none'>
               <option value="">Select a transmission</option>
               <option value="Automatic">Automatic</option>
               <option value="Manual">Manual</option>
@@ -138,7 +148,7 @@ const AddCar = () => {
           </div>
           <div className='flex flex-col w-full'>
             <label>Fuel Type</label>
-            <select onChange={e=> setCar({...car, fuel_type: e.target.value})} value={car.fuel_type} className='px-3 py-2 mt-1 border border-borderColor rounded-md outline-none'>
+            <select onChange={e=> setCar({...car, fuel_type: e.target.value})} value={car.fuel_type} required className='px-3 py-2 mt-1 border border-borderColor rounded-md outline-none'>
               <option value="">Select a fuel type</option>
               <option value="Gas">Gas</option>
               <option value="Diesel">Diesel</option>
@@ -156,16 +166,19 @@ const AddCar = () => {
          {/* Car City / Location */}
          <div className='flex flex-col w-full'>
             <label>City</label>
-            <select onChange={e=> {
-                const selected = e.target.value;
-                const city = cities.find(c => (c._id === selected) || (String(c.cityId) === selected))
-                setCar({...car, cityId: selected, location: city ? city.name : ''})
-            }} value={car.cityId} className='px-3 py-2 mt-1 border border-borderColor rounded-md outline-none'>
-              <option value="">Select a city</option>
-              {cities.map(c => (
-                <option key={c._id} value={String(c.cityId) || c._id}>{c.name}</option>
-              ))}
-            </select>
+            <div className="mt-1">
+              <CitySelector 
+                onCitySelect={(cityName, cityId, cityObj) => {
+                  // Set both location name and city ID reference
+                  setCar({
+                    ...car, 
+                    location: cityName,
+                    cityId: cityId // Store the city ID for backend reference
+                  })
+                }}
+                placeholder="Select a city for your car"
+              />
+            </div>
             <p className='text-xs text-gray-500 mt-1'>Location: {car.location || '-'}</p>
          </div>
         {/* Car Description */}

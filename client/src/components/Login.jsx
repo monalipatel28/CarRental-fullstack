@@ -4,31 +4,60 @@ import toast from 'react-hot-toast';
 import { assets } from '../assets/assets';
 
 const Login = () => {
-  const { setShowLogin, axios, setToken, navigate } = useAppContext();
+  const { setShowLogin, axios, setToken, navigate, fetchUser } = useAppContext();
 
   const [state, setState] = React.useState('login'); // 'login' | 'register'
   const [name, setName] = React.useState('');
   const [email, setEmail] = React.useState('');
   const [password, setPassword] = React.useState('');
+  const [phoneNumber, setPhoneNumber] = React.useState('');
+  const [gender, setGender] = React.useState('');
+  const [age, setAge] = React.useState('');
+  const [drivingLicenseNo, setDrivingLicenseNo] = React.useState('');
+  const [aadharCardNo, setAadharCardNo] = React.useState('');
   const [showPassword, setShowPassword] = React.useState(false);
+
+  const clearForm = () => {
+    setName('');
+    setEmail('');
+    setPassword('');
+    setPhoneNumber('');
+    setGender('');
+    setAge('');
+    setDrivingLicenseNo('');
+    setAadharCardNo('');
+    setShowPassword(false);
+  };
 
   const onSubmitHandler = async (event) => {
     try {
       event.preventDefault();
-      const payload = state === 'register' ? { name, email, password } : { email, password };
+      const payload = state === 'register' ? { 
+        name, 
+        email, 
+        password, 
+        phoneNumber, 
+        gender, 
+        age, 
+        drivingLicenseNo, 
+        aadharCardNo 
+      } : { email, password };
       const { data } = await axios.post(`/api/user/${state}`, payload);
 
       if (data.success) {
-        navigate('/');
         setToken(data.token);
         localStorage.setItem('token', data.token);
-        try { axios.defaults.headers.common['Authorization'] = `${data.token}` } catch(_) {}
+        axios.defaults.headers.common['Authorization'] = `Bearer ${data.token}`;
         setShowLogin(false);
+        // Fetch user data after setting token
+        await fetchUser();
+        navigate('/');
+        toast.success('Login successful!');
       } else {
         toast.error(data.message);
       }
     } catch (error) {
-      toast.error(error.message);
+      toast.error(error.response?.data?.message || error.message || 'An error occurred during login');
     }
   };
 
@@ -40,24 +69,92 @@ const Login = () => {
       <form
         onSubmit={onSubmitHandler}
         onClick={(e) => e.stopPropagation()}
-        className='flex flex-col gap-4 m-auto items-start p-8 py-12 w-80 sm:w-[352px] rounded-lg shadow-xl border border-gray-200 dark:border-borderColor bg-white dark:bg-background dark:text-gray-300'
+        className='flex flex-col gap-4 m-auto items-start p-8 py-12 w-80 sm:w-[352px] max-h-[90vh] overflow-y-auto rounded-lg shadow-xl border border-gray-200 dark:border-borderColor bg-white dark:bg-background dark:text-gray-300'
       >
         <p className='text-2xl font-medium m-auto text-foreground'>
           <span className='text-primary'>User</span> {state === 'login' ? 'Login' : 'Sign Up'}
         </p>
 
         {state === 'register' && (
-          <div className='w-full'>
-            <p>Name</p>
-            <input
-              onChange={(e) => setName(e.target.value)}
-              value={name}
-              placeholder='type here'
-              className='border border-gray-200 dark:border-borderColor rounded w-full p-2 mt-1 outline-primary bg-transparent'
-              type='text'
-              required
-            />
-          </div>
+          <>
+            <div className='w-full'>
+              <p>Name</p>
+              <input
+                onChange={(e) => setName(e.target.value)}
+                value={name}
+                placeholder='type here'
+                className='border border-gray-200 dark:border-borderColor rounded w-full p-2 mt-1 outline-primary bg-transparent'
+                type='text'
+                required
+              />
+            </div>
+
+            <div className='w-full'>
+              <p>Phone Number</p>
+              <input
+                onChange={(e) => setPhoneNumber(e.target.value)}
+                value={phoneNumber}
+                placeholder='e.g. +91 9876543210'
+                className='border border-gray-200 dark:border-borderColor rounded w-full p-2 mt-1 outline-primary bg-transparent'
+                type='tel'
+                required
+              />
+            </div>
+
+            <div className='w-full'>
+              <p>Gender</p>
+              <select
+                onChange={(e) => setGender(e.target.value)}
+                value={gender}
+                className='border border-gray-200 dark:border-borderColor rounded w-full p-2 mt-1 outline-primary bg-transparent'
+                required
+              >
+                <option value=''>Select Gender</option>
+                <option value='male'>Male</option>
+                <option value='female'>Female</option>
+                <option value='other'>Other</option>
+              </select>
+            </div>
+
+            <div className='w-full'>
+              <p>Age</p>
+              <input
+                onChange={(e) => setAge(e.target.value)}
+                value={age}
+                placeholder='e.g. 25'
+                className='border border-gray-200 dark:border-borderColor rounded w-full p-2 mt-1 outline-primary bg-transparent'
+                type='number'
+                min='18'
+                max='100'
+                required
+              />
+            </div>
+
+            <div className='w-full'>
+              <p>Driving License Number</p>
+              <input
+                onChange={(e) => setDrivingLicenseNo(e.target.value)}
+                value={drivingLicenseNo}
+                placeholder='e.g. DL1234567890123'
+                className='border border-gray-200 dark:border-borderColor rounded w-full p-2 mt-1 outline-primary bg-transparent'
+                type='text'
+                required
+              />
+            </div>
+
+            <div className='w-full'>
+              <p>Aadhar Card Number</p>
+              <input
+                onChange={(e) => setAadharCardNo(e.target.value)}
+                value={aadharCardNo}
+                placeholder='e.g. 1234 5678 9012'
+                className='border border-gray-200 dark:border-borderColor rounded w-full p-2 mt-1 outline-primary bg-transparent'
+                type='text'
+                maxLength='14'
+                required
+              />
+            </div>
+          </>
         )}
 
         <div className='w-full '>
@@ -91,12 +188,12 @@ const Login = () => {
         {state === 'register' ? (
           <p>
             Already have account?{' '}
-            <span onClick={() => setState('login')} className='text-primary cursor-pointer'>click here</span>
+            <span onClick={() => { setState('login'); clearForm(); }} className='text-primary cursor-pointer'>click here</span>
           </p>
         ) : (
           <p>
             Create an account?{' '}
-            <span onClick={() => setState('register')} className='text-primary cursor-pointer'>click here</span>
+            <span onClick={() => { setState('register'); clearForm(); }} className='text-primary cursor-pointer'>click here</span>
           </p>
         )}
 

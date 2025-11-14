@@ -11,8 +11,7 @@ const Home = () => {
       <Hero />
       <FeaturedSection />
       <Banner />
-      <Testimonial />
-      <Newsletter />
+     
     </>
   )
 }

@@ -5,7 +5,7 @@ import CarCard from '../components/CarCard'
 import { useSearchParams } from 'react-router-dom'
 import { useAppContext } from '../context/AppContext'
 import toast from 'react-hot-toast'
-import { motion } from 'motion/react'
+import { motion } from 'framer-motion'
 
 const Cars = () => {
 
@@ -15,7 +15,7 @@ const Cars = () => {
   const pickupDate = searchParams.get('pickupDate')
   const returnDate = searchParams.get('returnDate')
 
-  const {cars, axios, navigate} = useAppContext()
+  const {cars, axios, navigate, user} = useAppContext()
 
   const [input, setInput] = useState('')
 
@@ -39,23 +39,77 @@ const Cars = () => {
   }
 
   const searchCarAvailablity = async () =>{
-    const {data} = await axios.post('/api/bookings/check-availability', {location: pickupLocation, pickupDate, returnDate})
-    if (data.success) {
-      setFilteredCars(data.availableCars)
-      if(data.availableCars.length === 0){
-        toast('No cars available')
-      }else if(data.availableCars.length === 1){
-        const only = data.availableCars[0]
-        navigate(`/car-details/${only._id}?pickupDate=${encodeURIComponent(pickupDate)}&returnDate=${encodeURIComponent(returnDate)}&openPayment=1`)
-        return
+    try {
+      if (!pickupDate || !returnDate) {
+        toast.error('Please select pickup and return dates');
+        return;
       }
-      return null
+      
+      // Extract cityId and cityName from pickupLocation if it's in format "cityName|cityId"
+      let cityIds = [];
+      let locationName = pickupLocation;
+      let pickupCityId = null;
+      
+      if (pickupLocation && pickupLocation.includes('|')) {
+        const parts = pickupLocation.split('|');
+        locationName = parts[0];
+        pickupCityId = parts[1];
+        if (pickupCityId) {
+          cityIds.push(pickupCityId);
+        }
+      }
+      
+      // Convert string dates to Date objects for proper comparison
+      const formattedPickupDate = new Date(pickupDate).toISOString();
+      const formattedReturnDate = new Date(returnDate).toISOString();
+      
+      // Validate dates
+      if (new Date(formattedPickupDate) >= new Date(formattedReturnDate)) {
+        toast.error('Return date must be after pickup date');
+        return;
+      }
+      
+      const {data} = await axios.post('/api/bookings/check-availability', {
+        pickupLocation: locationName, 
+        returnLocation: locationName, // Assuming same pickup and return location for now
+        pickupDate: formattedPickupDate, 
+        returnDate: formattedReturnDate,
+        pickupCity: pickupCityId,
+        returnCity: pickupCityId,
+        cityIds: cityIds.length > 0 ? cityIds : undefined
+      })
+      
+      if (data.success) {
+        setFilteredCars(data.availableCars || [])
+        
+        if(!data.availableCars || data.availableCars.length === 0){
+          toast('No cars available for the selected dates and location', { icon: 'ℹ️' })
+        }else if(data.availableCars.length === 1){
+          const only = data.availableCars[0]
+          const locationParam = pickupLocation ? `&pickupLocation=${encodeURIComponent(pickupLocation)}` : ''
+          navigate(`/car-details/${only._id}?pickupDate=${encodeURIComponent(pickupDate)}&returnDate=${encodeURIComponent(returnDate)}${locationParam}&openPayment=1`)
+          return
+        }
+        return null
+      } else {
+        toast.error(data.message || "Failed to check car availability")
+        setFilteredCars([])
+      }
+    } catch (error) {
+      console.error("Error checking car availability:", error)
+      toast.error(error.response?.data?.message || error.message || "Failed to check car availability")
+      setFilteredCars([])
     }
   }
 
   useEffect(()=>{
-    isSearchData && searchCarAvailablity()
-  },[])
+    if(isSearchData){
+      searchCarAvailablity()
+    } else if (cars.length > 0) {
+      // If no search parameters but we have cars, show all cars
+      setFilteredCars(cars)
+    }
+  }, [isSearchData, cars])
 
   useEffect(()=>{
     cars.length > 0 && !isSearchData && applyFilter()
@@ -92,6 +146,7 @@ const Cars = () => {
         transition={{ delay: 0.6, duration: 0.5 }}
 
       className='px-6 md:px-16 lg:px-24 xl:px-32 mt-10'>
+
         <p className='text-gray-500 xl:px-20 max-w-7xl mx-auto'>Showing {filteredCars.length} Cars</p>
 
         <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 mt-4 xl:px-20 max-w-7xl mx-auto'>

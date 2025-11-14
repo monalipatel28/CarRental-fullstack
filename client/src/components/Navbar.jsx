@@ -3,11 +3,11 @@ import { assets, menuLinks } from '../assets/assets'
 import {Link, useLocation, useNavigate} from 'react-router-dom'
 import { useAppContext } from '../context/AppContext'
 import toast from 'react-hot-toast'
-import {motion} from 'motion/react'
+import {motion} from 'framer-motion'
 
 const Navbar = () => {
 
-    const {setShowLogin, user, logout, isOwner, axios, setIsOwner, theme, toggleTheme} = useAppContext()
+    const {setShowLogin, user, logout, isOwner, axios, setIsOwner, theme, toggleTheme, currency, toggleCurrency} = useAppContext()
 
     const location = useLocation()
     const [open, setOpen] = useState(false)
@@ -42,6 +42,11 @@ const Navbar = () => {
             {menuLinks.map((link, index)=> (
                 <Link key={index} to={link.path} className='hover:text-primary dark:hover:text-primary transition-colors'>
                     {link.name}
+                    {link.name === "Cars" && (
+                        <span className="ml-1 inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-white bg-primary rounded-full">
+                            134
+                        </span>
+                    )}
                 </Link>
             ))}
 

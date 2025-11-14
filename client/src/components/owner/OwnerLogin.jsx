@@ -19,14 +19,15 @@ const OwnerLogin = () => {
       if(data.success){
         setToken(data.token)
         localStorage.setItem('token', data.token)
-        axios.defaults.headers.common['Authorization'] = `${data.token}`
+        axios.defaults.headers.common['Authorization'] = `Bearer ${data.token}`
         await fetchUser()
         navigate('/owner')
+        toast.success('Login successful!')
       }else{
         toast.error(data.message)
       }
     } catch (error) {
-      toast.error(error.message)
+      toast.error(error.response?.data?.message || error.message || 'An error occurred during login')
     } finally {
       setLoading(false)
     }

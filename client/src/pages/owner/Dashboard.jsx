@@ -40,7 +40,7 @@ const Dashboard = () => {
   }
 
   useEffect(()=>{
-    fetchDashboardData()
+    if (isOwner) fetchDashboardData()
   },[isOwner])
 
   return (
@@ -76,7 +76,7 @@ const Dashboard = () => {
                 </div>
                 <div>
                   <p>{booking.car.brand} {booking.car.model}</p>
-                  <p className='text-sm text-gray-500'>{booking.createdAt.split('T')[0]} • {(booking.car.city && booking.car.city.name) ? booking.car.city.name : booking.car.location}</p>
+                  <p className='text-sm text-gray-500'>{booking.createdAt.split('T')[0]} • {(booking.car.city && booking.car.city.name) ? booking.car.city.name : (booking.car.location || '-')}</p>
                 </div>
               </div>
 

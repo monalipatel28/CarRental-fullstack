@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 import axios from 'axios'
 import {toast} from 'react-hot-toast'
 import { useNavigate } from "react-router-dom";
+import { formatPrice, usdToInr } from "../utils/currencyUtils";
 
 axios.defaults.baseURL = import.meta.env.VITE_BASE_URL
 
@@ -10,7 +11,7 @@ export const AppContext = createContext();
 export const AppProvider = ({ children })=>{
 
     const navigate = useNavigate()
-    const currency = import.meta.env.VITE_CURRENCY
+    const defaultCurrency = 'INR'
 
     const [token, setToken] = useState(null)
     const [user, setUser] = useState(null)
@@ -18,7 +19,10 @@ export const AppProvider = ({ children })=>{
     const [showLogin, setShowLogin] = useState(false)
     const [pickupDate, setPickupDate] = useState('')
     const [returnDate, setReturnDate] = useState('')
-    const [theme, setTheme] = useState(localStorage.getItem('theme') || 'light');
+    const [pickupLocation, setPickupLocation] = useState('')
+    const [returnLocation, setReturnLocation] = useState('')
+    const [theme, setTheme] = useState(localStorage.getItem('theme') || 'light')
+    const [currency, setCurrency] = useState(localStorage.getItem('currency') || defaultCurrency);
 
     const [cars, setCars] = useState([])
     const [cities, setCities] = useState([])
@@ -27,6 +31,13 @@ export const AppProvider = ({ children })=>{
       const newTheme = theme === 'light' ? 'dark' : 'light';
       setTheme(newTheme);
       localStorage.setItem('theme', newTheme);
+    };
+    
+    // Function to toggle currency between USD and INR
+    const toggleCurrency = () => {
+      const newCurrency = currency === 'USD' ? 'INR' : 'USD';
+      setCurrency(newCurrency);
+      localStorage.setItem('currency', newCurrency);
     };
 
     // Function to check if user is logged in
@@ -37,10 +48,26 @@ export const AppProvider = ({ children })=>{
             setUser(data.user)
             setIsOwner(data.user.role === 'owner')
            }else{
-            navigate('/')
+            // Clear invalid token
+            localStorage.removeItem('token')
+            setToken(null)
+            setUser(null)
+            setIsOwner(false)
+            axios.defaults.headers.common['Authorization'] = ''
            }
         } catch (error) {
-            toast.error(error.message)
+            // If authentication fails, clear token
+            if (error.response?.status === 401) {
+                localStorage.removeItem('token')
+                setToken(null)
+                setUser(null)
+                setIsOwner(false)
+                axios.defaults.headers.common['Authorization'] = ''
+            }
+            // Don't show error toast on initial load if no token
+            if (token) {
+                console.error('Failed to fetch user:', error.response?.data?.message || error.message)
+            }
         }
     }
     // Function to fetch all cars from the server
@@ -48,17 +75,32 @@ export const AppProvider = ({ children })=>{
     const fetchCars = async () =>{
         try {
             const {data} = await axios.get('/api/user/cars')
-            data.success ? setCars(data.cars) : toast.error(data.message)
+            if (data.success) {
+                setCars(data.cars)
+                return data.cars
+            } else {
+                toast.error(data.message)
+                return []
+            }
         } catch (error) {
-            toast.error(error.message)
+            console.error("Error fetching cars:", error)
+            toast.error(error.message || "Failed to fetch cars")
+            return []
         }
     }
 
     const fetchCities = async () =>{
         try {
             const {data} = await axios.get('/api/user/cities')
-            data.success ? setCities(data.cities) : null
-        } catch (error) {}
+            if (data.success) {
+                setCities(data.cities)
+            } else {
+                console.error('Failed to fetch cities:', data.message)
+            }
+        } catch (error) {
+            console.error('Error fetching cities:', error.message)
+            // Don't show toast on initial load, just log
+        }
     }
 
     // Function to log out the user
@@ -72,18 +114,27 @@ export const AppProvider = ({ children })=>{
     }
 
 
-    // useEffect to retrieve the token from localStorage
+    // useEffect to retrieve the token from localStorage and fetch initial data
     useEffect(()=>{
         const token = localStorage.getItem('token')
         setToken(token)
         fetchCars()
         fetchCities()
     },[])
+    
+    // Refresh car data every 30 seconds to ensure it's up to date
+    useEffect(() => {
+        const intervalId = setInterval(() => {
+            fetchCars()
+        }, 30000) // 30 seconds
+        
+        return () => clearInterval(intervalId)
+    }, [])
 
     // useEffect to fetch user data when token is available
     useEffect(()=>{
         if(token){
-            axios.defaults.headers.common['Authorization'] = `${token}`
+            axios.defaults.headers.common['Authorization'] = `Bearer ${token}`
             fetchUser()
         }
     },[token])
@@ -97,9 +148,10 @@ export const AppProvider = ({ children })=>{
     }, [theme]);
 
     const value = {
-        navigate, currency, axios, user, setUser,
+        navigate, currency, toggleCurrency, axios, user, setUser,
         token, setToken, isOwner, setIsOwner, fetchUser, showLogin, setShowLogin, logout, fetchCars, cars, setCars, 
         pickupDate, setPickupDate, returnDate, setReturnDate,
+        pickupLocation, setPickupLocation, returnLocation, setReturnLocation,
         cities, fetchCities,
         theme, toggleTheme
     }

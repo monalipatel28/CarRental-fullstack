@@ -1,18 +1,31 @@
 import React from 'react'
 import { assets } from '../assets/assets'
 import { useNavigate } from 'react-router-dom'
+import { useAppContext } from '../context/AppContext'
 
 const CarCard = ({car}) => {
-
-    const currency = import.meta.env.VITE_CURRENCY
     const navigate = useNavigate()
 
   const onOpenDetails = ()=>{
     const params = new URLSearchParams(window.location.search)
     const pickupDate = params.get('pickupDate')
     const returnDate = params.get('returnDate')
+    const pickupLocation = params.get('pickupLocation')
     const hasDates = pickupDate && returnDate
-    const target = hasDates ? `/car-details/${car._id}?pickupDate=${pickupDate}&returnDate=${returnDate}&openPayment=1` : `/car-details/${car._id}`
+    let target = `/car-details/${car._id}`
+    
+    if (hasDates) {
+      const queryParams = new URLSearchParams({
+        pickupDate,
+        returnDate,
+        openPayment: '1'
+      })
+      if (pickupLocation) {
+        queryParams.set('pickupLocation', pickupLocation)
+      }
+      target = `${target}?${queryParams.toString()}`
+    }
+    
     navigate(target);
     scrollTo(0,0)
   }
@@ -23,10 +36,10 @@ const CarCard = ({car}) => {
       <div className='relative h-48 overflow-hidden'> 
         <img src={car.image} alt="Car Image" className='w-full h-full object-cover transition-transform duration-500 group-hover:scale-105'/>
 
-        {car.isAvaliable && <p className='absolute top-4 left-4 bg-primary/90 text-white text-xs px-2.5 py-1 rounded-full'>Available Now</p>}
+        {car.isAvailable && <p className='absolute top-4 left-4 bg-primary/90 text-white text-xs px-2.5 py-1 rounded-full'>Available Now</p>}
 
         <div className='absolute bottom-4 right-4 bg-black/80 backdrop-blur-sm text-white px-3 py-2 rounded-lg'>
-            <span className='font-semibold'>{currency}{car.pricePerDay}</span>
+            <span className='font-semibold'>₹{car.pricePerDay}</span>
             <span className='text-sm text-white/80'> / day</span>
         </div>
       </div>

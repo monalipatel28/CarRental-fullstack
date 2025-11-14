@@ -2,16 +2,22 @@ import React, { useState } from 'react'
 import { assets } from '../assets/assets'
 import { useAppContext } from '../context/AppContext'
 import {motion} from 'motion/react'
+import CitySelector from './CitySelector'
 
 const Hero = () => {
 
     const [pickupLocation, setPickupLocation] = useState('')
+    const [selectedCityId, setSelectedCityId] = useState('')
 
     const {pickupDate, setPickupDate, returnDate, setReturnDate, navigate, cities} = useAppContext()
 
     const handleSearch = (e)=>{
         e.preventDefault()
-        navigate('/cars?pickupLocation=' + pickupLocation + '&pickupDate=' + pickupDate + '&returnDate=' + returnDate)
+        // Include location and cityId if available
+        const locationParam = pickupLocation && selectedCityId 
+            ? `&pickupLocation=${encodeURIComponent(pickupLocation)}|${selectedCityId}` 
+            : '';
+        navigate(`/cars?pickupDate=${pickupDate}&returnDate=${returnDate}${locationParam}`)
     }
 
   return (
@@ -24,7 +30,7 @@ const Hero = () => {
         <motion.h1 initial={{ y: 50, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             transition={{ duration: 0.8, delay: 0.2 }}
-        className='text-4xl md:text-5xl font-semibold'>Luxury cars on Rent</motion.h1>
+        className='text-4xl md:text-5xl font-semibold'>Luxury cars on Rent Across India</motion.h1>
       
       <motion.form
       initial={{ scale: 0.95, opacity: 0, y: 50 }}
@@ -34,12 +40,17 @@ const Hero = () => {
        onSubmit={handleSearch} className='flex flex-col md:flex-row items-start md:items-center justify-between p-6 rounded-lg md:rounded-full w-full max-w-80 md:max-w-200 bg-white shadow-[0px_8px_20px_rgba(0,0,0,0.1)]'>
 
         <div className='flex flex-col md:flex-row items-start md:items-center gap-10 min-md:ml-8'>
-            <div className='flex flex-col items-start gap-2'>
-                <select required value={pickupLocation} onChange={(e)=>setPickupLocation(e.target.value)}>
-                    <option value="">Pickup Location</option>
-                    {cities.map((c)=> <option key={c._id} value={c.name}>{c.name}</option>)}
-                </select>
-                <p className='px-1 text-sm text-gray-500'>{pickupLocation ? pickupLocation : 'Please select location'}</p>
+            <div className='flex flex-col items-start gap-2 w-48'>
+                <label htmlFor='pickup-location'>Pickup Location</label>
+                <CitySelector 
+                  onCitySelect={(cityName, cityId, cityObj) => {
+                    setPickupLocation(cityName);
+                    setSelectedCityId(cityId);
+                  }} 
+                  placeholder="Search Indian cities"
+                  required
+                />
+                <p className='px-1 text-sm text-gray-500'>{pickupLocation ? pickupLocation : ''}</p>
             </div>
             <div className='flex flex-col items-start gap-2'>
                 <label htmlFor='pickup-date'>Pick-up Date</label>
@@ -47,7 +58,15 @@ const Hero = () => {
             </div>
             <div className='flex flex-col items-start gap-2'>
                 <label htmlFor='return-date'>Return Date</label>
-                <input value={returnDate} onChange={e=>setReturnDate(e.target.value)} type="date" id="return-date" className='text-sm text-gray-500' required/>
+                <input 
+                  value={returnDate} 
+                  onChange={e=>setReturnDate(e.target.value)} 
+                  type="date" 
+                  id="return-date" 
+                  className='text-sm text-gray-500' 
+                  min={pickupDate || new Date().toISOString().split('T')[0]}
+                  required
+                />
             </div>
             
         </div>
@@ -62,9 +81,16 @@ const Hero = () => {
 
       <motion.img 
         initial={{ y: 100, opacity: 0 }}
-       animate={{ y: 0, opacity: 1 }}
-       transition={{ duration: 0.8, delay: 0.6 }}
-      src={assets.main_car} alt="car" className='max-h-74'/>
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ duration: 0.8, delay: 0.6 }}
+        src={assets.main_car} 
+        alt="car" 
+        className='max-h-74 w-auto'
+        onError={(e) => {
+          e.target.onerror = null;
+          e.target.src = assets.car_image1;
+        }}
+      />
     </motion.div>
   )
 }

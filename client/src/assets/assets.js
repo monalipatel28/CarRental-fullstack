@@ -21,6 +21,9 @@ import listIconColored from "./listIconColored.svg"
 import cautionIconColored from "./cautionIconColored.svg"
 import arrow_icon from "./arrow_icon.svg"
 import star_icon from "./star_icon.svg"
+// Removed missing imports
+// import star_filled from "./star_filled.svg"
+// import star_outline from "./star_outline.svg"
 import check_icon from "./check_icon.svg"
 import tick_icon from "./tick_icon.svg"
 import delete_icon from "./delete_icon.svg"
@@ -70,6 +73,9 @@ export const assets = {
     location_icon_colored,
     arrow_icon,
     star_icon,
+    // Removed missing assets
+    // star_filled,
+    // star_outline,
     check_icon,
     tick_icon,
     delete_icon,
@@ -99,7 +105,7 @@ export const ownerMenuLinks = [
     { name: "Add car", path: "/owner/add-car", icon: addIcon, coloredIcon: addIconColored },
     { name: "Manage Cars", path: "/owner/manage-cars", icon: carIcon, coloredIcon: carIconColored },
     { name: "Manage Bookings", path: "/owner/manage-bookings", icon: listIcon, coloredIcon: listIconColored },
-    { name: "Cities", path: "/owner/cities", icon: location_icon, coloredIcon: location_icon_colored },
+    { name: "Manage Cities", path: "/owner/cities", icon: location_icon, coloredIcon: location_icon_colored },
 ]
 
 export const dummyUserData = {
